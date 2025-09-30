@@ -1,0 +1,258 @@
+package StudentManagementSystem;
+
+import javafx.application.Application;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Scene;
+import javafx.stage.Stage;
+
+public class Main extends Application {
+    @Override
+    public void start(Stage stage) throws Exception {
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("/StudentManagementSystem/Main_view.fxml"));
+        Scene scene = new Scene(loader.load(), 900, 500);
+
+        stage.setTitle("Student Management App");
+        stage.setScene(scene);
+        stage.setMaximized(true);
+        stage.show();
+    }
+
+    public static void main(String[] args) {
+        launch();
+    }
+}
+package StudentManagementSystem;
+
+public class Student {
+    private String name;
+    private String id;
+    private String department;
+    private String email;
+    private String cgpa;
+
+    public Student(String name, String id, String department, String email, String cgpa) {
+        this.name = name;
+        this.id = id;
+        this.department = department;
+        this.email = email;
+        this.cgpa = cgpa;
+    }
+
+    public String getName() { return name; }
+    public String getId() { return id; }
+    public String getDepartment() { return department; }
+    public String getEmail() { return email; }
+    public String getCgpa() { return cgpa; }
+}
+package StudentManagementSystem;
+
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.fxml.FXML;
+import javafx.scene.control.*;
+
+public class StudentController {
+
+    @FXML private TextField searchField;
+    @FXML private TextField nameField, idField, deptField, emailField, cgpaField;
+    @FXML private TableView<Student> studentTable;
+    @FXML private TableColumn<Student, String> nameColumn, idColumn, deptColumn, emailColumn, cgpaColumn;
+
+    private ObservableList<Student> studentList = FXCollections.observableArrayList();
+
+    @FXML
+    public void initialize() {
+        nameColumn.setCellValueFactory(cellData -> new javafx.beans.property.SimpleStringProperty(cellData.getValue().getName()));
+        idColumn.setCellValueFactory(cellData -> new javafx.beans.property.SimpleStringProperty(cellData.getValue().getId()));
+        deptColumn.setCellValueFactory(cellData -> new javafx.beans.property.SimpleStringProperty(cellData.getValue().getDepartment()));
+        emailColumn.setCellValueFactory(cellData -> new javafx.beans.property.SimpleStringProperty(cellData.getValue().getEmail()));
+        cgpaColumn.setCellValueFactory(cellData -> new javafx.beans.property.SimpleStringProperty(cellData.getValue().getCgpa()));
+
+        studentTable.setItems(studentList);
+
+        // Select row → populate form
+        studentTable.getSelectionModel().selectedItemProperty().addListener((obs, oldSel, newSel) -> {
+            if (newSel != null) {
+                nameField.setText(newSel.getName());
+                idField.setText(newSel.getId());
+                deptField.setText(newSel.getDepartment());
+                emailField.setText(newSel.getEmail());
+                cgpaField.setText(newSel.getCgpa());
+            }
+        });
+    }
+
+    @FXML
+    private void addStudent() {
+        if (fieldsEmpty()) {
+            showAlert("Input Error", "All fields must be filled!");
+            return;
+        }
+        Student s = new Student(
+                nameField.getText(),
+                idField.getText(),
+                deptField.getText(),
+                emailField.getText(),
+                cgpaField.getText()
+        );
+        studentList.add(s);
+        clearFields();
+    }
+
+    @FXML
+    private void updateStudent() {
+        Student selected = studentTable.getSelectionModel().getSelectedItem();
+        if (selected != null) {
+            int index = studentTable.getSelectionModel().getSelectedIndex();
+            Student updated = new Student(
+                    nameField.getText(),
+                    idField.getText(),
+                    deptField.getText(),
+                    emailField.getText(),
+                    cgpaField.getText()
+            );
+            studentList.set(index, updated);
+            clearFields();
+        } else {
+            showAlert("Update Error", "No student selected to update.");
+        }
+    }
+
+    @FXML
+    private void deleteStudent() {
+        Student selected = studentTable.getSelectionModel().getSelectedItem();
+        if (selected != null) {
+            studentList.remove(selected);
+            clearFields();
+        } else {
+            showAlert("Delete Error", "No student selected to delete.");
+        }
+    }
+
+    @FXML
+    private void searchStudent() {
+        String searchId = searchField.getText().trim();
+
+        if (searchId.isEmpty()) {
+            showAlert("Search Error", "Please enter a student ID to search.");
+            return;
+        }
+
+        for (Student student : studentList) {
+            if (student.getId().equalsIgnoreCase(searchId)) {
+                studentTable.getSelectionModel().select(student);
+                studentTable.scrollTo(student);
+                return;
+            }
+        }
+
+        showAlert("Not Found", "No student found with ID: " + searchId);
+    }
+
+    private void clearFields() {
+        nameField.clear();
+        idField.clear();
+        deptField.clear();
+        emailField.clear();
+        cgpaField.clear();
+    }
+
+    private boolean fieldsEmpty() {
+        return nameField.getText().isEmpty() || idField.getText().isEmpty() ||
+               deptField.getText().isEmpty() || emailField.getText().isEmpty() ||
+               cgpaField.getText().isEmpty();
+    }
+
+    private void showAlert(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+}
+
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Text?>
+
+<BorderPane style="-fx-background-color: #F8F9FA;" 
+            xmlns="http://javafx.com/javafx/24.0.1" 
+            xmlns:fx="http://javafx.com/fxml/1" 
+            fx:controller="StudentManagementSystem.StudentController">
+
+    <!-- Top Header Bar with Search -->
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="20" style="-fx-background-color: #6A1B9A; -fx-padding: 15;">
+            <Text style="-fx-font-size: 22px; -fx-fill: white; -fx-font-weight: bold;" 
+                  text="📚 Student Record Dashboard" />
+
+            <!-- Spacer -->
+            <HBox HBox.hgrow="ALWAYS" />
+
+            <!-- Search Field -->
+            <TextField fx:id="searchField" promptText="Search by ID..." style="-fx-pref-width: 200px;" />
+
+            <!-- Search Button -->
+            <Button text="🔍 Search" onAction="#searchStudent" 
+                    style="-fx-background-color: #FFD54F; -fx-text-fill: #4E342E; -fx-font-weight: bold;" />
+        </HBox>
+    </top>
+
+    <!-- Left Sidebar Form -->
+    <left>
+        <VBox prefWidth="280" spacing="12" style="-fx-background-color: #F3E5F5;">
+            <padding>
+                <Insets bottom="20" left="20" right="20" top="20" />
+            </padding>
+
+            <Text style="-fx-font-size: 18px; -fx-fill: #4A148C; -fx-font-weight: bold;" 
+                  text="Add / Edit Student" />
+
+            <Label text="Name" />
+            <TextField fx:id="nameField" promptText="e.g., John Doe" />
+
+            <Label text="ID" />
+            <TextField fx:id="idField" promptText="e.g., 2022-01-001" />
+
+            <Label text="Department" />
+            <TextField fx:id="deptField" promptText="e.g., CSE" />
+
+            <Label text="Email" />
+            <TextField fx:id="emailField" promptText="e.g., john@example.com" />
+
+            <Label text="CGPA" />
+            <TextField fx:id="cgpaField" promptText="e.g., 3.75" />
+
+            <Separator />
+
+            <Button fx:id="addButton" onAction="#addStudent" 
+                    style="-fx-background-color: #43A047; -fx-text-fill: white; -fx-font-weight: bold;" 
+                    text="➕ Add" />
+
+            <Button fx:id="updateButton" onAction="#updateStudent" 
+                    style="-fx-background-color: #1E88E5; -fx-text-fill: white; -fx-font-weight: bold;" 
+                    text="✏️ Update" />
+
+            <Button fx:id="deleteButton" onAction="#deleteStudent" 
+                    style="-fx-background-color: #E53935; -fx-text-fill: white; -fx-font-weight: bold;" 
+                    text="🗑️ Delete" />
+        </VBox>
+    </left>
+
+    <!-- Center TableView -->
+    <center>
+        <TableView fx:id="studentTable" style="-fx-background-color: #F3E5F5; -fx-border-color: #CE93D8;">
+            <columns>
+                <TableColumn fx:id="nameColumn" prefWidth="150" text="Name" />
+                <TableColumn fx:id="idColumn" prefWidth="100" text="ID" />
+                <TableColumn fx:id="deptColumn" prefWidth="120" text="Department" />
+                <TableColumn fx:id="emailColumn" prefWidth="200" text="Email" />
+                <TableColumn fx:id="cgpaColumn" prefWidth="80" text="CGPA" />
+            </columns>
+        </TableView>
+    </center>
+</BorderPane>
