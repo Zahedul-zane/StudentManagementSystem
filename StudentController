@@ -1,0 +1,127 @@
+package StudentManagementSystem;
+
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.fxml.FXML;
+import javafx.scene.control.*;
+
+public class StudentController {
+
+    @FXML private TextField searchField;
+    @FXML private TextField nameField, idField, deptField, emailField, cgpaField;
+    @FXML private TableView<Student> studentTable;
+    @FXML private TableColumn<Student, String> nameColumn, idColumn, deptColumn, emailColumn, cgpaColumn;
+
+    private ObservableList<Student> studentList = FXCollections.observableArrayList();
+
+    @FXML
+    public void initialize() {
+        nameColumn.setCellValueFactory(cellData -> new javafx.beans.property.SimpleStringProperty(cellData.getValue().getName()));
+        idColumn.setCellValueFactory(cellData -> new javafx.beans.property.SimpleStringProperty(cellData.getValue().getId()));
+        deptColumn.setCellValueFactory(cellData -> new javafx.beans.property.SimpleStringProperty(cellData.getValue().getDepartment()));
+        emailColumn.setCellValueFactory(cellData -> new javafx.beans.property.SimpleStringProperty(cellData.getValue().getEmail()));
+        cgpaColumn.setCellValueFactory(cellData -> new javafx.beans.property.SimpleStringProperty(cellData.getValue().getCgpa()));
+
+        studentTable.setItems(studentList);
+
+        // Select row → populate form
+        studentTable.getSelectionModel().selectedItemProperty().addListener((obs, oldSel, newSel) -> {
+            if (newSel != null) {
+                nameField.setText(newSel.getName());
+                idField.setText(newSel.getId());
+                deptField.setText(newSel.getDepartment());
+                emailField.setText(newSel.getEmail());
+                cgpaField.setText(newSel.getCgpa());
+            }
+        });
+    }
+
+    @FXML
+    private void addStudent() {
+        if (fieldsEmpty()) {
+            showAlert("Input Error", "All fields must be filled!");
+            return;
+        }
+        Student s = new Student(
+                nameField.getText(),
+                idField.getText(),
+                deptField.getText(),
+                emailField.getText(),
+                cgpaField.getText()
+        );
+        studentList.add(s);
+        clearFields();
+    }
+
+    @FXML
+    private void updateStudent() {
+        Student selected = studentTable.getSelectionModel().getSelectedItem();
+        if (selected != null) {
+            int index = studentTable.getSelectionModel().getSelectedIndex();
+            Student updated = new Student(
+                    nameField.getText(),
+                    idField.getText(),
+                    deptField.getText(),
+                    emailField.getText(),
+                    cgpaField.getText()
+            );
+            studentList.set(index, updated);
+            clearFields();
+        } else {
+            showAlert("Update Error", "No student selected to update.");
+        }
+    }
+
+    @FXML
+    private void deleteStudent() {
+        Student selected = studentTable.getSelectionModel().getSelectedItem();
+        if (selected != null) {
+            studentList.remove(selected);
+            clearFields();
+        } else {
+            showAlert("Delete Error", "No student selected to delete.");
+        }
+    }
+
+    @FXML
+    private void searchStudent() {
+        String searchId = searchField.getText().trim();
+
+        if (searchId.isEmpty()) {
+            showAlert("Search Error", "Please enter a student ID to search.");
+            return;
+        }
+
+        for (Student student : studentList) {
+            if (student.getId().equalsIgnoreCase(searchId)) {
+                studentTable.getSelectionModel().select(student);
+                studentTable.scrollTo(student);
+                return;
+            }
+        }
+
+        showAlert("Not Found", "No student found with ID: " + searchId);
+    }
+
+    private void clearFields() {
+        nameField.clear();
+        idField.clear();
+        deptField.clear();
+        emailField.clear();
+        cgpaField.clear();
+    }
+
+    private boolean fieldsEmpty() {
+        return nameField.getText().isEmpty() || idField.getText().isEmpty() ||
+               deptField.getText().isEmpty() || emailField.getText().isEmpty() ||
+               cgpaField.getText().isEmpty();
+    }
+
+    private void showAlert(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+}
